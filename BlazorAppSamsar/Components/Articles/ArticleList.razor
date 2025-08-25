@@ -3,14 +3,16 @@
 @using BlazorAppSamsar.Data
 @using System.Text.RegularExpressions
 @using System.Net
+@using Microsoft.AspNetCore.Components.Authorization
 @using Microsoft.EntityFrameworkCore
 @inject DataContext dataContext
 @inject NavigationManager nav
+@inject AuthenticationStateProvider authenticationStateProvider
 @rendermode InteractiveServer
 
 
 
-<h3 class="mb-4">لیست مقالات</h3>
+<h3 class="my-5 mr-3">لیست مقالات</h3>
 
 @if (articles == null)
 {
@@ -18,7 +20,15 @@
 }
 else if (!articles.Any())
 {
-    <p>هیچ مقاله‌ای یافت نشد.</p>
+    <div style="margin-top:150px">
+        <img src="/images/download.png" style="width:600px;height:300px;border-radius:5%;display:block;margin:auto" />
+        <p class="text-center mt-3"> !هیچ مقاله‌ای یافت نشد</p>
+        <div class="text-center">
+            <button class="btn btn-sm btn-outline-info" @onclick='()=>nav.NavigateTo("/articles/add",true)'>
+              ایجاد مقاله جدید 
+            </button>
+        </div>
+    </div>
 }
 else
 {
@@ -74,7 +84,8 @@ else
 
     private async Task LoadArticles()
     {
-        articles = await dataContext.Articles
+        var user = await authenticationStateProvider.GetAuthenticationStateAsync();
+        articles = await dataContext.Articles.Where(a=>a.AppUserUsername==user.User.Identity.Name)
             .OrderByDescending(a => a.Cdate)
             .ToListAsync();
     }
@@ -100,7 +111,7 @@ else
 
     private void EditArticle(int id)
     {
-        nav.NavigateTo($"/articles/edit/{id}");
+        nav.NavigateTo($"/articles/edit/{id}",true);
     }
 
     private async Task DeleteArticle(int id)
